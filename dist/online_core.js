@@ -1854,6 +1854,17 @@
     dashUrl: 'DASH (.mpd)', hlsUrl: 'HLS'
   };
 
+  // Заголовки, которые требует plapi.cdnvideohub.com: без них /video/<vkId>
+  // отвечает 403 {"error":"forbidden"} и поток не находится.
+  // В Node-транспорте заголовки уходят как есть (плюс браузерный User-Agent),
+  // этого достаточно. В браузере Referer/Origin — forbidden headers, там
+  // спасёт только серверный резолвер.
+  var CVH_HEADERS = {
+    'Referer': 'https://okcdn.ru/',
+    'Origin': 'https://okcdn.ru',
+    'X-Requested-With': 'XMLHttpRequest'
+  };
+
   function isDeadVkId(vkId) {
     return /^[0-9a-f]{32}$/i.test(String(vkId || ''));
   }
@@ -1873,7 +1884,7 @@
 
   function fetchQ(vkId, transport) {
     if (isDeadVkId(vkId)) return Promise.resolve(null);
-    return transport.fetch('https://plapi.cdnvideohub.com/api/v1/player/sv/video/' + vkId, {}).then(function (r) {
+    return transport.fetch('https://plapi.cdnvideohub.com/api/v1/player/sv/video/' + vkId, { headers: CVH_HEADERS }).then(function (r) {
       if (!r.ok) return null;
       return r.json();
     }).then(function (v) {
@@ -1912,7 +1923,7 @@
 
       var url = 'https://plapi.cdnvideohub.com/api/v1/player/sv/playlist?pub=12&aggr=kp&id=' + kp;
 
-      return transport.fetch(url, {}).then(function (r) {
+      return transport.fetch(url, { headers: CVH_HEADERS }).then(function (r) {
         if (!r.ok) throw new Error('HTTP ' + r.status);
         return r.json();
       }).then(function (d) {
